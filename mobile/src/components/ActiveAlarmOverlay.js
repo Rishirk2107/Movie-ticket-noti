@@ -20,7 +20,7 @@ function AlarmOverlayBody({ alarmData, onDismiss }) {
   const [linkError, setLinkError] = useState(null);
   const [cachedWatches, setCachedWatches] = useState([]);
 
-  const label = alarmData?.label || 'BookMyShow Ticket Alert';
+  const label = alarmData?.label || 'ShowDrop Ticket Alert';
   const dateDisplay = formatDateCode(alarmData?.date_code);
   const venues = Array.isArray(alarmData?.venues) ? alarmData.venues : [];
 
@@ -66,8 +66,8 @@ function AlarmOverlayBody({ alarmData, onDismiss }) {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.screen}>
-        <View style={[styles.topBanner, SHADOWS.crimsonGlow]}>
-          <Text style={styles.alertTag}>EMERGENCY TICKET ALARM</Text>
+        <View style={[styles.topBanner, SHADOWS.accentGlow]}>
+          <Text style={styles.alertTag}>SHOWDROP TICKET ALARM</Text>
           <Text style={styles.movieLabel}>{label}</Text>
           <View style={styles.dateChip}>
             <Text style={styles.dateChipText}>DATE: {dateDisplay}</Text>
@@ -159,15 +159,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   topBanner: {
-    backgroundColor: COLORS.crimsonSubtle,
+    backgroundColor: COLORS.accentSubtle,
     borderWidth: 1,
-    borderColor: COLORS.crimsonBorder,
+    borderColor: COLORS.accentBorder,
     borderRadius: RADII.lg,
     padding: 20,
     alignItems: 'center',
   },
   alertTag: {
-    color: '#FCA5A5',
+    color: COLORS.accentLight,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.5,
@@ -281,13 +281,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   stopBtn: {
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.md,
     paddingVertical: 16,
     alignItems: 'center',
   },
   stopBtnText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.3,

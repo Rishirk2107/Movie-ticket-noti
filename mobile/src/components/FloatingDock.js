@@ -103,9 +103,9 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   tabActive: {
-    backgroundColor: COLORS.crimsonSubtle,
+    backgroundColor: COLORS.accentSubtle,
     borderWidth: 1,
-    borderColor: COLORS.crimsonBorder,
+    borderColor: COLORS.accentBorder,
   },
   tabLabel: {
     color: COLORS.textMuted,
@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countPillActive: {
-    backgroundColor: COLORS.crimson,
-    borderColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent,
   },
   countText: {
     color: COLORS.textMain,
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   countTextActive: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
   },
   liveDot: {
     width: 7,

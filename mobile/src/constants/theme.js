@@ -15,10 +15,12 @@ export const COLORS = {
   textMuted: '#94A3B8',
   textDim: '#64748B',
 
-  crimson: '#EF4444',
-  crimsonDark: '#DC2626',
-  crimsonSubtle: 'rgba(239, 68, 68, 0.14)',
-  crimsonBorder: 'rgba(239, 68, 68, 0.42)',
+  accent: '#38BDF8',
+  accentDark: '#0284C7',
+  accentLight: '#BAE6FD',
+  accentTint: '#E0F2FE',
+  accentSubtle: 'rgba(56, 189, 248, 0.14)',
+  accentBorder: 'rgba(56, 189, 248, 0.42)',
 
   emerald: '#10B981',
   emeraldSubtle: 'rgba(16, 185, 129, 0.14)',
@@ -66,8 +68,8 @@ export const SHADOWS = {
     shadowRadius: 20,
     elevation: 14,
   },
-  crimsonGlow: {
-    shadowColor: '#EF4444',
+  accentGlow: {
+    shadowColor: '#38BDF8',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 12,

@@ -55,7 +55,9 @@ class TestExpoPushDispatcher(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(captured_request["method"], "POST")
         req_json = captured_request["json"]
         self.assertEqual(req_json["priority"], "high")
-        self.assertEqual(req_json["channelId"], "ticket-alarm")
+        self.assertEqual(req_json["channelId"], "showdrop-ticket-alarm")
+        self.assertEqual(req_json["subtitle"], "ShowDrop")
+        self.assertEqual(req_json["badge"], 1)
         self.assertEqual(req_json["sound"], "alarm.wav")
         self.assertEqual(req_json["ttl"], 300)
         self.assertEqual(req_json["title"], title)

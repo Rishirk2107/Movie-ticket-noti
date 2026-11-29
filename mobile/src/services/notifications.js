@@ -7,8 +7,10 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
 import { savePendingAlarm } from './storage';
 
-export const ALARM_CHANNEL_ID = 'ticket-alarm';
-export const BACKGROUND_NOTIFICATION_TASK = 'BMS_TICKET_ALARM_BACKGROUND_TASK';
+export const ALARM_CHANNEL_ID = 'showdrop-ticket-alarm';
+export const LEGACY_ALARM_CHANNEL_ID = 'ticket-alarm';
+export const BACKGROUND_NOTIFICATION_TASK = 'SHOWDROP_ALARM_BACKGROUND_TASK';
+export const NOTIFICATION_ACCENT_COLOR = '#38BDF8';
 export const ALARM_SOUND_ASSET = require('../../assets/alarm.wav');
 
 let activeAlarmPlayer = null;
@@ -70,7 +72,7 @@ Notifications.setNotificationHandler({
     shouldShowBanner: true,
     shouldShowList: true,
     shouldPlaySound: true,
-    shouldSetBadge: false,
+    shouldSetBadge: true,
   }),
 });
 
@@ -116,7 +118,7 @@ export function extractAlarmPayload(source) {
 
   return {
     watch_id: candidate.watch_id || '',
-    label: candidate.label || 'BookMyShow Ticket Alert',
+    label: candidate.label || 'ShowDrop Ticket Alert',
     date_code: candidate.date_code || '',
     venues: Array.isArray(candidate.venues) ? candidate.venues : [],
     showtimes_url: candidate.showtimes_url || '',
@@ -152,13 +154,23 @@ export async function setupAndroidAlarmChannel() {
   if (Platform.OS !== 'android') return;
 
   try {
+    await Notifications.deleteNotificationChannelAsync(LEGACY_ALARM_CHANNEL_ID);
+  } catch {
+    // Ignore if legacy channel does not exist
+  }
+
+  try {
     await Notifications.setNotificationChannelAsync(ALARM_CHANNEL_ID, {
-      name: 'Ticket Alarms',
+      name: 'ShowDrop Ticket Alarms',
+      description: 'High-priority ShowDrop ticket availability alerts',
       importance: Notifications.AndroidImportance.MAX,
       bypassDnd: true,
       sound: 'alarm.wav',
+      enableLights: true,
+      lightColor: NOTIFICATION_ACCENT_COLOR,
       enableVibrate: true,
       vibrationPattern: [0, 500, 250, 500],
+      showBadge: true,
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       audioAttributes: {
         usage: Notifications.AndroidAudioUsage.ALARM,
@@ -169,12 +181,16 @@ export async function setupAndroidAlarmChannel() {
     // Fallback for Expo Go where custom native raw sound 'alarm.wav' is not in res/raw
     try {
       await Notifications.setNotificationChannelAsync(ALARM_CHANNEL_ID, {
-        name: 'Ticket Alarms',
+        name: 'ShowDrop Ticket Alarms',
+        description: 'High-priority ShowDrop ticket availability alerts',
         importance: Notifications.AndroidImportance.MAX,
         bypassDnd: true,
         sound: 'default',
+        enableLights: true,
+        lightColor: NOTIFICATION_ACCENT_COLOR,
         enableVibrate: true,
         vibrationPattern: [0, 500, 250, 500],
+        showBadge: true,
         lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       });
     } catch {
@@ -357,6 +373,12 @@ export async function stopAlarmLoop() {
     await Notifications.dismissAllNotificationsAsync();
   } catch {
     // Ignore tray dismissal errors
+  }
+
+  try {
+    await Notifications.setBadgeCountAsync(0);
+  } catch {
+    // Ignore badge reset errors on unsupported platforms
   }
 
   try {

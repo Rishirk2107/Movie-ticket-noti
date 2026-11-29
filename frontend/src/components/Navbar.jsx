@@ -6,9 +6,9 @@ export default function Navbar() {
     <header className="navbar">
       <div className="navbar-container">
         <NavLink to="/" className="navbar-brand">
-          <div className="brand-badge">BMS</div>
+          <div className="brand-badge">SD</div>
           <span className="brand-text">
-            Ticket <span className="brand-accent">Watcher</span>
+            Show<span className="brand-accent">Drop</span>
           </span>
         </NavLink>
 

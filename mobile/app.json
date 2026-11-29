@@ -50,6 +50,7 @@
       [
         "expo-notifications",
         {
+          "color": "#38BDF8",
           "sounds": [
             "./assets/alarm.wav"
           ]

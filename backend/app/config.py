@@ -20,7 +20,7 @@ BMS_PROXY_URL = os.getenv("BMS_PROXY_URL", "").strip()
 
 BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "")
-BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "BMS Ticket Alerts")
+BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "ShowDrop Alerts")
 
 API_BASE_URL = (
     "https://in.bookmyshow.com/api/movies-data/v5/showtimes-by-event/primary-dynamic"

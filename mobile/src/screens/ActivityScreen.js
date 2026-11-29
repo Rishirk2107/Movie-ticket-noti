@@ -440,7 +440,7 @@ export default function ActivityScreen({
         <View style={styles.terminalScreen}>
           {loadingLogs && logs.length === 0 ? (
             <View style={styles.centered}>
-              <ActivityIndicator color={COLORS.crimson} size="small" />
+              <ActivityIndicator color={COLORS.accent} size="small" />
               <Text style={styles.mutedText}>Fetching activity logs...</Text>
             </View>
           ) : filteredLogs.length === 0 ? (
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   kicker: {
-    color: COLORS.crimson,
+    color: COLORS.accent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.1,
@@ -578,13 +578,13 @@ const styles = StyleSheet.create({
     fontFamily: MONO_FONT,
   },
   saveBtn: {
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.sm,
     paddingHorizontal: 13,
     paddingVertical: 10,
   },
   saveBtnText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   },
   btnFlexPrimary: {
     flex: 1,
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.sm,
     paddingVertical: 10,
     alignItems: 'center',
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   btnPrimaryText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 12,
     fontWeight: '700',
   },

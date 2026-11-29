@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "121797043764",
-    "project_id": "bms-alarm-58cc0",
-    "storage_bucket": "bms-alarm-58cc0.firebasestorage.app"
+    "project_number": "48975465244",
+    "project_id": "bms-alarm-7ba66",
+    "storage_bucket": "bms-alarm-7ba66.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:121797043764:android:84176bf072236cb9930c61",
+        "mobilesdk_app_id": "1:48975465244:android:be36be7b88f1c2e02888d9",
         "android_client_info": {
           "package_name": "com.rishi.bmsticketalarm"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAwFSjb1sRvs0bV6mM5deiJxzjiDWbUVeI"
+          "current_key": "AIzaSyBfQqyo78odNMfWXUrM55drASsc8C0Cdo0"
         }
       ],
       "services": {

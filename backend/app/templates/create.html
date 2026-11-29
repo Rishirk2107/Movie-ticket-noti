@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BMS Watcher — Create Watch</title>
+  <title>ShowDrop — Create Watch</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -23,12 +23,12 @@
     }
     .topnav-brand { display: flex; align-items: center; gap: 10px; }
     .topnav-brand .logo {
-      width: 32px; height: 32px; background: #dc2626; border-radius: 8px;
+      width: 32px; height: 32px; background: #0284c7; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
       color: #fff; font-weight: 800; font-size: 15px;
     }
     .topnav-brand h1 { margin: 0; font-size: 17px; font-weight: 700; color: #111827; }
-    .topnav-brand h1 span { color: #dc2626; }
+    .topnav-brand h1 span { color: #0284c7; }
     .back-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 14px;
@@ -52,7 +52,7 @@
     .step-badge {
       display: inline-flex; align-items: center; justify-content: center;
       width: 22px; height: 22px; border-radius: 50%;
-      background: #dc2626; color: #fff; font-size: 11px; font-weight: 700;
+      background: #0284c7; color: #fff; font-size: 11px; font-weight: 700;
     }
 
     /* ── Form elements ── */
@@ -60,7 +60,7 @@
       display: block; font-weight: 600; margin-top: 14px; margin-bottom: 5px;
       font-size: 12px; color: #374151;
     }
-    label .req { color: #dc2626; margin-left: 2px; }
+    label .req { color: #0284c7; margin-left: 2px; }
     label .hint { font-weight: 400; color: #9ca3af; font-size: 11px; margin-left: 4px; }
     input[type="text"], input[type="email"], input[type="number"],
     input[type="date"], select, textarea {
@@ -71,7 +71,7 @@
       color: #111827;
     }
     input:focus, select:focus, textarea:focus {
-      border-color: #dc2626; box-shadow: 0 0 0 2px #fee2e2;
+      border-color: #38bdf8; box-shadow: 0 0 0 2px #bae6fd;
     }
     input:disabled, select:disabled { background: #f9fafb; color: #9ca3af; }
     .row { display: flex; gap: 12px; }
@@ -106,8 +106,8 @@
       cursor: pointer; overflow: hidden; transition: border-color .15s, box-shadow .15s;
       text-align: center;
     }
-    .movie-tile:hover { border-color: #fca5a5; box-shadow: 0 2px 8px rgba(220,38,38,.12); }
-    .movie-tile.selected { border-color: #dc2626; box-shadow: 0 0 0 3px #fee2e2; }
+    .movie-tile:hover { border-color: #7dd3fc; box-shadow: 0 2px 8px rgba(56,189,248,.16); }
+    .movie-tile.selected { border-color: #0284c7; box-shadow: 0 0 0 3px #bae6fd; }
     .movie-tile img {
       width: 100%; aspect-ratio: 2/3; object-fit: cover;
       display: block; background: #f3f4f6;
@@ -132,7 +132,7 @@
       font-size: 12px; color: #6b7280; cursor: pointer;
       text-decoration: underline; margin-top: 8px; display: inline-block;
     }
-    .manual-toggle:hover { color: #dc2626; }
+    .manual-toggle:hover { color: #0284c7; }
 
     /* ── Format selector ── */
     .format-grid {
@@ -144,8 +144,8 @@
       font-size: 12px; color: #374151; cursor: pointer;
       transition: all .15s;
     }
-    .fmt-chip:hover { border-color: #fca5a5; background: #fff1f2; }
-    .fmt-chip.selected { border-color: #dc2626; background: #fef2f2; color: #dc2626; font-weight: 600; }
+    .fmt-chip:hover { border-color: #7dd3fc; background: #f0f9ff; }
+    .fmt-chip.selected { border-color: #0284c7; background: #e0f2fe; color: #0369a1; font-weight: 600; }
 
     /* ── Email chips ── */
     .chips-container {
@@ -153,15 +153,15 @@
       padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 7px;
       min-height: 42px; cursor: text; background: #fff; transition: border-color .15s;
     }
-    .chips-container:focus-within { border-color: #dc2626; box-shadow: 0 0 0 2px #fee2e2; }
+    .chips-container:focus-within { border-color: #38bdf8; box-shadow: 0 0 0 2px #bae6fd; }
     .chip {
       display: inline-flex; align-items: center;
-      background: #fee2e2; color: #991b1b;
+      background: #e0f2fe; color: #075985;
       font-size: 11px; font-weight: 500;
-      padding: 3px 8px; border-radius: 14px; border: 1px solid #fecaca;
+      padding: 3px 8px; border-radius: 14px; border: 1px solid #bae6fd;
     }
-    .chip .rm { margin-left: 5px; cursor: pointer; color: #ef4444; font-size: 14px; line-height: 1; }
-    .chip .rm:hover { color: #7f1d1d; }
+    .chip .rm { margin-left: 5px; cursor: pointer; color: #0284c7; font-size: 14px; line-height: 1; }
+    .chip .rm:hover { color: #0c4a6e; }
     .chips-container input {
       border: none !important; outline: none !important; box-shadow: none !important;
       padding: 3px 4px !important; flex: 1; min-width: 140px; font-size: 12px;
@@ -184,7 +184,7 @@
       width: 14px; height: 14px; border-radius: 50%;
       background: #fff; transition: transform .2s;
     }
-    .toggle-sw input:checked + .toggle-track { background: #dc2626; }
+    .toggle-sw input:checked + .toggle-track { background: #0284c7; }
     .toggle-sw input:checked + .toggle-track::before { transform: translateX(16px); }
     .preview-label { font-size: 12px; color: #374151; font-weight: 500; }
     .preview-info { font-size: 11px; color: #9ca3af; }
@@ -193,11 +193,11 @@
     .submit-btn {
       display: flex; align-items: center; justify-content: center; gap: 8px;
       width: 100%; padding: 12px 24px;
-      background: #dc2626; color: #fff; border: none; border-radius: 8px;
+      background: #0284c7; color: #fff; border: none; border-radius: 8px;
       font-size: 14px; font-weight: 700; cursor: pointer;
       margin-top: 20px; transition: background .15s;
     }
-    .submit-btn:hover:not(:disabled) { background: #b91c1c; }
+    .submit-btn:hover:not(:disabled) { background: #0369a1; }
     .submit-btn:disabled { background: #9ca3af; cursor: not-allowed; }
     .spinner {
       width: 15px; height: 15px; border: 2.5px solid rgba(255,255,255,.5);

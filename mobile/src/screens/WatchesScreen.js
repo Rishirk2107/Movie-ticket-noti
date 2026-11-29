@@ -284,8 +284,8 @@ export default function WatchesScreen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => syncWatches({ isPullRefresh: true })}
-            tintColor={COLORS.crimson}
-            colors={[COLORS.crimson]}
+            tintColor={COLORS.accent}
+            colors={[COLORS.accent]}
           />
         }
       >
@@ -303,7 +303,7 @@ export default function WatchesScreen({
 
         {loading && watches.length === 0 ? (
           <View style={styles.centerCard}>
-            <ActivityIndicator color={COLORS.crimson} size="small" />
+            <ActivityIndicator color={COLORS.accent} size="small" />
             <Text style={styles.mutedText}>Loading active watches...</Text>
           </View>
         ) : filteredWatches.length === 0 ? (
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   kicker: {
-    color: COLORS.crimson,
+    color: COLORS.accent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.1,
@@ -571,13 +571,13 @@ const styles = StyleSheet.create({
   },
   ctaBtn: {
     marginTop: 6,
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.sm,
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
   ctaBtnText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 13,
     fontWeight: '700',
   },

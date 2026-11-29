@@ -279,7 +279,7 @@ export default function WatchBuilderModal({
 
               {loadingSynopsis ? (
                 <View style={styles.centerCard}>
-                  <ActivityIndicator color={COLORS.crimson} size="small" />
+                  <ActivityIndicator color={COLORS.accent} size="small" />
                   <Text style={styles.mutedText}>
                     Loading formats and opening dates...
                   </Text>
@@ -438,8 +438,8 @@ export default function WatchBuilderModal({
                   <Switch
                     value={includePreview}
                     onValueChange={handleTogglePreview}
-                    trackColor={{ false: COLORS.bgElevated, true: COLORS.crimsonBorder }}
-                    thumbColor={includePreview ? COLORS.crimson : COLORS.textMuted}
+                    trackColor={{ false: COLORS.bgElevated, true: COLORS.accentBorder }}
+                    thumbColor={includePreview ? COLORS.accent : COLORS.textMuted}
                   />
                 </View>
 
@@ -528,7 +528,7 @@ export default function WatchBuilderModal({
                   onPress={handleCreate}
                 >
                   {submitting ? (
-                    <ActivityIndicator color="#ffffff" size="small" />
+                    <ActivityIndicator color={COLORS.bgBase} size="small" />
                   ) : (
                     <Text style={styles.btnPrimaryText}>Create Watch</Text>
                   )}
@@ -583,8 +583,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderGlass,
   },
   stepPillActive: {
-    backgroundColor: COLORS.crimsonSubtle,
-    borderColor: COLORS.crimsonBorder,
+    backgroundColor: COLORS.accentSubtle,
+    borderColor: COLORS.accentBorder,
   },
   stepPillText: {
     color: COLORS.textMuted,
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   stepPillTextActive: {
-    color: '#FCA5A5',
+    color: COLORS.accentLight,
   },
   scroll: {
     flex: 1,
@@ -659,8 +659,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   optionChipActive: {
-    backgroundColor: COLORS.crimsonSubtle,
-    borderColor: COLORS.crimson,
+    backgroundColor: COLORS.accentSubtle,
+    borderColor: COLORS.accent,
   },
   optionText: {
     color: COLORS.textMain,
@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   optionTextActive: {
-    color: '#FCA5A5',
+    color: COLORS.accentLight,
     fontWeight: '700',
   },
   stepBackRow: {
@@ -772,15 +772,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.crimsonSubtle,
+    backgroundColor: COLORS.accentSubtle,
     borderWidth: 1,
-    borderColor: COLORS.crimsonBorder,
+    borderColor: COLORS.accentBorder,
     borderRadius: RADII.full,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   emailChipText: {
-    color: '#FCA5A5',
+    color: COLORS.accentLight,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -818,14 +818,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   btnPrimary: {
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.sm,
     paddingVertical: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
   btnPrimaryText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 14,
     fontWeight: '700',
   },

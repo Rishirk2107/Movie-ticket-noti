@@ -119,7 +119,7 @@ async def lifespan(app: FastAPI):
         await client.close()
 
 
-app = FastAPI(title="BookMyShow Theatre Watcher", lifespan=lifespan)
+app = FastAPI(title="ShowDrop", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -847,8 +847,8 @@ async def trigger_test_alarm(watch_id: str):
         "showtimes_url": showtimes_url,
     }
 
-    title = f"Test Alarm - {watch.get('label', 'BookMyShow Watch')}"
-    body = "Test alarm notification for new theatre openings."
+    title = f"Test Alarm - {watch.get('label', 'ShowDrop Watch')}"
+    body = "ShowDrop test alarm notification for new theatre openings."
 
     ticket_response = await send_expo_alarm_push(
         tokens=valid_tokens,

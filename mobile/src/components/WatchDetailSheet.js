@@ -207,7 +207,7 @@ export default function WatchDetailSheet({
 
             {loadingVenues ? (
               <View style={styles.centered}>
-                <ActivityIndicator color={COLORS.crimson} size="small" />
+                <ActivityIndicator color={COLORS.accent} size="small" />
                 <Text style={styles.mutedText}>Loading seen theatres...</Text>
               </View>
             ) : venuesError ? (

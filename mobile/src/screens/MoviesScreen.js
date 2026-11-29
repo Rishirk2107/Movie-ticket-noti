@@ -118,7 +118,7 @@ export default function MoviesScreen({
       <View style={styles.pinnedHeader}>
         <View style={styles.titleRow}>
           <View style={styles.titleWrap}>
-            <Text style={styles.kicker}>CHENNAI LIVE CATALOG</Text>
+            <Text style={styles.kicker}>SHOWDROP</Text>
             <Text style={styles.pageTitle}>Movies</Text>
           </View>
           <TouchableOpacity
@@ -202,14 +202,14 @@ export default function MoviesScreen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadMovies({ isPullRefresh: true })}
-            tintColor={COLORS.crimson}
-            colors={[COLORS.crimson]}
+            tintColor={COLORS.accent}
+            colors={[COLORS.accent]}
           />
         }
       >
         {loading && movies.length === 0 ? (
           <View style={styles.centerCard}>
-            <ActivityIndicator color={COLORS.crimson} size="small" />
+            <ActivityIndicator color={COLORS.accent} size="small" />
             <Text style={styles.mutedText}>Fetching Chennai theatrical releases...</Text>
           </View>
         ) : error ? (
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   kicker: {
-    color: COLORS.crimson,
+    color: COLORS.accent,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.1,
@@ -386,13 +386,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   etGoBtn: {
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.sm,
     paddingHorizontal: 14,
     justifyContent: 'center',
   },
   etGoText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -434,8 +434,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   langPillActive: {
-    backgroundColor: COLORS.crimson,
-    borderColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent,
   },
   langPillText: {
     color: COLORS.textMuted,
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   langPillTextActive: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontWeight: '700',
   },
   scroll: {
@@ -526,15 +526,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metaLangPill: {
-    backgroundColor: COLORS.crimsonSubtle,
+    backgroundColor: COLORS.accentSubtle,
     borderWidth: 1,
-    borderColor: COLORS.crimsonBorder,
+    borderColor: COLORS.accentBorder,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   metaLangText: {
-    color: '#FCA5A5',
+    color: COLORS.accentLight,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -589,13 +589,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   retryBtn: {
-    backgroundColor: COLORS.crimson,
+    backgroundColor: COLORS.accent,
     borderRadius: RADII.sm,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
   retryBtnText: {
-    color: '#ffffff',
+    color: COLORS.bgBase,
     fontSize: 12,
     fontWeight: '700',
   },

@@ -182,10 +182,12 @@ async def send_expo_alarm_push(
     payload = {
         "to": to_payload,
         "title": title,
+        "subtitle": "ShowDrop",
         "body": body,
         "priority": "high",
-        "channelId": "ticket-alarm",
+        "channelId": "showdrop-ticket-alarm",
         "sound": "alarm.wav",
+        "badge": 1,
         "ttl": 300,
         "data": data or {},
     }
@@ -264,7 +266,7 @@ async def notify_new_venues(
 ) -> None:
     if not added:
         return
-    watch_label = label or "BookMyShow Watch"
+    watch_label = label or "ShowDrop Watch"
     date_formatted = ""
     if date_code and len(date_code) == 8:
         # e.g. 20261218 -> 2026-12-18
@@ -372,7 +374,7 @@ async def send_watch_registration_email(
     subject = f"Notification Alert Set: {label}"
     text_body = (
         f"Hello,\n\n"
-        f"You have been registered to receive BookMyShow ticket alerts for:\n\n"
+        f"You have been registered to receive ShowDrop ticket alerts for:\n\n"
         f"• Movie / Event: {movie_name or label}\n"
         f"• Watch Label: {label}\n"
         f"• Area / City: {city or 'Not specified'}\n"
@@ -380,6 +382,6 @@ async def send_watch_registration_email(
         f"• Currently Open Theatres: {initial_theatres_count}\n"
         f"• Showtimes URL: {public_url}\n\n"
         f"You will receive an instant email whenever new theatres or screens open up for these dates!\n\n"
-        f"— BMS Ticket Alerts"
+        f"— ShowDrop"
     )
     await send_brevo_email(emails, subject, text_body)

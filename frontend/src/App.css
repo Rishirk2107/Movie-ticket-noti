@@ -1,7 +1,7 @@
 /* ==========================================================================
-   BookMyShow Ticket Watcher - Cinema-Grade Dark Theme
+   ShowDrop - Cinema-Grade Dark Theme
    Deep Charcoal / Slate (#0b0f19), Elevated Cards (#111827 / #1f2937),
-   Crisp Off-White Typography (#f9fafb / #9ca3af), Cinema-Red Primary (#ef4444 / #dc2626)
+   Crisp Off-White Typography (#f9fafb / #9ca3af), Light-Blue Primary (#38bdf8 / #0284c7)
    ========================================================================== */
 
 :root {
@@ -14,18 +14,18 @@
 
   --border-color: rgba(255, 255, 255, 0.08);
   --border-color-hover: rgba(255, 255, 255, 0.16);
-  --border-focus: #ef4444;
+  --border-focus: #38bdf8;
 
   --text-main: #f9fafb;
   --text-muted: #9ca3af;
   --text-dim: #64748b;
   --text-light: #475569;
 
-  --primary: #ef4444;
-  --primary-hover: #dc2626;
-  --primary-subtle: rgba(239, 68, 68, 0.12);
-  --primary-border: rgba(239, 68, 68, 0.35);
-  --primary-glow: rgba(239, 68, 68, 0.25);
+  --primary: #38bdf8;
+  --primary-hover: #0284c7;
+  --primary-subtle: rgba(56, 189, 248, 0.12);
+  --primary-border: rgba(56, 189, 248, 0.35);
+  --primary-glow: rgba(56, 189, 248, 0.25);
 
   --success: #34d399;
   --success-subtle: rgba(52, 211, 153, 0.12);
@@ -42,7 +42,7 @@
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 12px 28px -6px rgba(0, 0, 0, 0.6), 0 6px 12px -4px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 24px -4px rgba(239, 68, 68, 0.3);
+  --shadow-glow: 0 0 24px -4px rgba(56, 189, 248, 0.3);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -79,7 +79,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.04) 0%, transparent 40%), var(--bg-page);
+  background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.05) 0%, transparent 40%), var(--bg-page);
 }
 
 .navbar {
@@ -115,14 +115,14 @@ body {
 }
 
 .brand-badge {
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #0b0f19;
   padding: 0.25rem 0.55rem;
   border-radius: var(--radius-sm);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 2px 6px rgba(56, 189, 248, 0.4);
 }
 
 .brand-accent {
@@ -234,16 +234,16 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: #ffffff;
-  border-color: #ef4444;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #0b0f19;
+  border-color: #38bdf8;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-  border-color: #f87171;
-  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.5);
+  background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+  border-color: #7dd3fc;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.5);
   transform: translateY(-1px);
 }
 
@@ -561,8 +561,8 @@ body {
 }
 
 .overlay-badge {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #0b0f19;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.35rem 0.65rem;
@@ -607,7 +607,7 @@ body {
 
 .meta-tag-lang {
   background-color: var(--primary-subtle);
-  color: #fca5a5;
+  color: #bae6fd;
   border: 1px solid var(--primary-border);
 }
 
@@ -640,7 +640,7 @@ body {
 .about-badge {
   display: inline-block;
   background: var(--primary-subtle);
-  color: #fca5a5;
+  color: #bae6fd;
   border: 1px solid var(--primary-border);
   padding: 0.35rem 0.95rem;
   border-radius: var(--radius-full);
@@ -737,22 +737,22 @@ body {
 
 .workflow-card-step:hover {
   transform: translateY(-2px);
-  border-color: rgba(239, 68, 68, 0.35);
+  border-color: rgba(56, 189, 248, 0.35);
 }
 
 .step-glow-circle {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #0b0f19;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
   font-size: 1rem;
   margin-bottom: 1.25rem;
-  box-shadow: 0 0 16px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
 }
 
 .step-card-icon {
@@ -779,7 +779,7 @@ body {
   background-color: var(--bg-subtle);
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
-  color: #fca5a5;
+  color: #bae6fd;
 }
 
 .step-card-connector {
@@ -849,7 +849,7 @@ body {
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
   font-size: 0.82em;
-  color: #fca5a5;
+  color: #bae6fd;
 }
 
 /* --------------------------------------------------------------------------
@@ -901,12 +901,12 @@ body {
   justify-content: center;
   width: 26px;
   height: 26px;
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #0b0f19;
   border-radius: var(--radius-full);
   font-size: 0.75rem;
   font-weight: 800;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
 }
 
 .date-info-banner {
