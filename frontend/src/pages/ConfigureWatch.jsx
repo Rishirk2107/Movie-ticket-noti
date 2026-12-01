@@ -304,7 +304,7 @@ export default function ConfigureWatch() {
               className="form-input"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. Dune: Part Three - IMAX 2D Chennai"
+              placeholder={`e.g. Dune: Part Three - IMAX 2D ${selectedCity.name}`}
               required
             />
             <span className="form-hint">

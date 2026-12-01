@@ -6,13 +6,13 @@ export default function About() {
     <div className="page-container about-page">
       {/* Hero Section */}
       <div className="about-hero">
-        <div className="about-badge">BookMyShow Ticket Watcher &bull; Chennai</div>
+        <div className="about-badge">ShowDrop &bull; Live Ticket Alerts</div>
         <h1 className="about-title">
-          Never Miss Movie Ticket Openings in <span className="brand-accent">Chennai</span>
+          Never Miss <span className="brand-accent">Movie Ticket</span> Openings
         </h1>
         <p className="about-lead">
-          Automated BookMyShow showtimes tracker with native IST date resolution, format &amp; IMAX filtering,
-          smart theatre deduplication, and instant email alerts.
+          Automated ShowDrop tracker across 12 major Indian cities with native IST date resolution,
+          format &amp; IMAX filtering, smart theatre deduplication, and instant email &amp; mobile alarm alerts.
         </p>
 
         <div className="about-cta-wrap">
@@ -43,7 +43,7 @@ export default function About() {
               <div className="step-card-tag">STEP 01</div>
               <h3 className="step-card-title">Pick a Movie</h3>
               <p className="step-card-desc">
-                Browse trending Chennai releases or look up any title directly via its BookMyShow Event Code
+                Browse trending releases or look up any title directly via its BookMyShow Event Code
                 (e.g. <code>ET00451914</code>).
               </p>
             </div>
@@ -79,7 +79,7 @@ export default function About() {
 
         <div className="workflow-action-center">
           <Link to="/movies" className="btn btn-primary btn-large">
-            Get Started &mdash; Browse Chennai Movies &rarr;
+            Get Started &mdash; Browse Movies &rarr;
           </Link>
         </div>
       </div>
