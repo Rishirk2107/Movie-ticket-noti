@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
+import {
+  FALLBACK_CITIES,
+  loadStoredCity,
+  resolveCity,
+  saveStoredCity,
+} from '../constants/cities'
 
 const LANGUAGE_FILTERS = ['All', 'Tamil', 'English', 'Hindi', 'Telugu']
 
@@ -19,6 +25,8 @@ function formatLanguage(langStr) {
 
 export default function Home() {
   const navigate = useNavigate()
+  const [cities, setCities] = useState(FALLBACK_CITIES)
+  const [selectedCity, setSelectedCity] = useState(() => loadStoredCity(FALLBACK_CITIES))
   const [movies, setMovies] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -27,11 +35,27 @@ export default function Home() {
   const [manualCode, setManualCode] = useState('')
   const [manualError, setManualError] = useState('')
 
-  const fetchMovies = (signal) => {
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .getCities(controller.signal)
+      .then((data) => {
+        if (Array.isArray(data?.cities) && data.cities.length > 0) {
+          setCities(data.cities)
+          setSelectedCity((prev) => resolveCity(prev?.code, prev?.name, data.cities))
+        }
+      })
+      .catch(() => {
+        // Keep FALLBACK_CITIES on transient errors
+      })
+    return () => controller.abort()
+  }, [])
+
+  const fetchMovies = (signal, cityObj = selectedCity) => {
     setLoading(true)
     setError(null)
     api
-      .getMovies(signal)
+      .getMovies(cityObj.code, cityObj.name, signal)
       .then((data) => {
         setMovies(data.movies || [])
         setLoading(false)
@@ -45,14 +69,23 @@ export default function Home() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchMovies(controller.signal)
+    fetchMovies(controller.signal, selectedCity)
     return () => controller.abort()
-  }, [])
+  }, [selectedCity.code])
+
+  const handleCityChange = (e) => {
+    const nextCity = resolveCity(e.target.value, null, cities)
+    setSelectedCity(nextCity)
+    saveStoredCity(nextCity)
+  }
 
   const handleSelectMovie = (movie) => {
-    navigate(`/configure?eventCode=${encodeURIComponent(movie.event_code)}`, {
-      state: { movie },
-    })
+    navigate(
+      `/configure?eventCode=${encodeURIComponent(movie.event_code)}&regionCode=${encodeURIComponent(selectedCity.code)}`,
+      {
+        state: { movie, city: selectedCity },
+      }
+    )
   }
 
   const handleManualLookup = (e) => {
@@ -64,7 +97,12 @@ export default function Home() {
       return
     }
     setManualError('')
-    navigate(`/configure?eventCode=${encodeURIComponent(trimmed)}`)
+    navigate(
+      `/configure?eventCode=${encodeURIComponent(trimmed)}&regionCode=${encodeURIComponent(selectedCity.code)}`,
+      {
+        state: { city: selectedCity },
+      }
+    )
   }
 
   const filteredMovies = movies.filter((m) => {
@@ -92,14 +130,33 @@ export default function Home() {
       {/* Header Banner */}
       <div className="hero-banner">
         <div>
-          <div className="hero-badge">BookMyShow Chennai &bull; Live Discovery</div>
-          <h1 className="page-title">Browse Movies in Chennai</h1>
+          <div className="hero-badge">BookMyShow {selectedCity.name} &bull; Live Discovery</div>
+          <h1 className="page-title">Browse Movies in {selectedCity.name}</h1>
           <p className="page-subtitle">
             Select a movie to monitor ticket openings, early preview shows, and IMAX formats in real time.
           </p>
         </div>
-        <div className="stats-pill">
-          {filteredMovies.length} {filteredMovies.length === 1 ? 'Movie' : 'Movies'}
+        <div className="hero-actions-right">
+          <div className="city-picker-wrap">
+            <label htmlFor="city-select" className="city-picker-label">
+              City
+            </label>
+            <select
+              id="city-select"
+              className="city-select"
+              value={selectedCity.code}
+              onChange={handleCityChange}
+            >
+              {cities.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="stats-pill">
+            {filteredMovies.length} {filteredMovies.length === 1 ? 'Movie' : 'Movies'}
+          </div>
         </div>
       </div>
 
@@ -173,7 +230,7 @@ export default function Home() {
       {loading ? (
         <div className="card loading-card">
           <div className="spinner"></div>
-          <p className="text-muted">Loading movies from BookMyShow Chennai...</p>
+          <p className="text-muted">Loading movies from BookMyShow {selectedCity.name}...</p>
         </div>
       ) : error ? (
         <div className="card error-card">

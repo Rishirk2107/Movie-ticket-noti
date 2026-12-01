@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { DEFAULT_CITY, FALLBACK_CITIES, resolveCity } from '../constants/cities';
 import { DEFAULT_BACKEND_URL } from './api';
 
 const KEYS = {
@@ -8,6 +9,7 @@ const KEYS = {
   LINKED_STATE: '@bms_alarm/linked_state',
   PENDING_ALARM: '@bms_alarm/pending_alarm',
   CACHED_WATCHES: '@bms_alarm/cached_watches',
+  SELECTED_CITY: '@showdrop/selected_city',
 };
 
 export async function loadSettings() {
@@ -76,6 +78,33 @@ export async function saveCachedWatches(watches) {
     await AsyncStorage.setItem(KEYS.CACHED_WATCHES, JSON.stringify(watches || []));
   } catch {
     // Ignore cache write errors
+  }
+}
+
+export async function loadSelectedCity(cities = FALLBACK_CITIES) {
+  try {
+    const raw = await AsyncStorage.getItem(KEYS.SELECTED_CITY);
+    if (!raw) return DEFAULT_CITY;
+    const parsed = JSON.parse(raw);
+    return resolveCity(parsed?.code, parsed?.name, cities);
+  } catch {
+    return DEFAULT_CITY;
+  }
+}
+
+export async function saveSelectedCity(cityObj) {
+  if (!cityObj) return;
+  try {
+    await AsyncStorage.setItem(
+      KEYS.SELECTED_CITY,
+      JSON.stringify({
+        code: cityObj.code,
+        name: cityObj.name,
+        slug: cityObj.slug,
+      })
+    );
+  } catch {
+    // Ignore storage write errors
   }
 }
 

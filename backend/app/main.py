@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, HttpUrl
 
 from app.bms_client import (
+    _build_bms_headers,
     build_api_url,
     close_bms_session,
     extract_url_info,
@@ -25,14 +26,17 @@ from app.bms_client import (
     parse_release_date,
     parse_venues_and_dates,
     replace_url_date,
+    warmup_bms_session,
 )
 from app.config import (
     API_BASE_URL,
+    CITIES,
     CORS_ORIGINS,
     DEFAULT_HEADERS,
     IST_TZ,
     SYNOPSIS_API_URL,
     SYNOPSIS_STATIC_API_URL,
+    resolve_region,
 )
 from app.db import init_db, record_venues_and_get_new, update_watch_available_dates
 from app.logger import get_logs
@@ -55,13 +59,15 @@ def _build_bms_url_from_parts(
     language: str,
     date_code: str,
     format_event_code: str | None = None,
+    region_code: str = "CHEN",
 ) -> str:
     """Build a synthetic BMS showtimes API URL from picked movie parts."""
+    rc = resolve_region(region_code)["code"]
     params = {
         "etCodes": et_codes,
         "dateCode": date_code,
         "isDesktop": "false",
-        "regionCode": "CHEN",
+        "regionCode": rc,
         "xLocationShared": "false",
         "memberId": "",
         "lsId": "",
@@ -83,6 +89,8 @@ class WatchCreateRequest(BaseModel):
     ref_event_code: Optional[str] = None   # e.g. ET00526306
     et_codes: Optional[str] = "*"          # etCodes param
     language: Optional[str] = "english"
+    city: Optional[str] = None
+    region_code: Optional[str] = None
     # common
     interval_minutes: int = 10
     label: str
@@ -213,17 +221,31 @@ def _extract_movie_cards(data: dict) -> list[dict]:
     return movies
 
 
+@app.get("/api/bms/cities")
+async def list_bms_cities():
+    """Return the supported BookMyShow cities/regions for web & mobile clients."""
+    return {"cities": CITIES}
+
+
 @app.get("/api/bms/movies")
-async def proxy_movies_chennai():
+async def proxy_movies(region_code: str = "CHEN", city: Optional[str] = None):
     """
-    Get movies in Chennai.
+    Get movies for the selected BookMyShow city/region.
     Tries BMS CDN response cache, then discovery API, then explore HTML fallback.
     """
-    if (s := await get_bms_session()):
-        # Strategy 1: BMS CDN Response Cache for movies-chen-web
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    rc_lower = rc.lower()
+    region_slug = region["slug"]
+    city_name = region["name"]
+
+    if (s := await get_bms_session(rc)):
+        await warmup_bms_session(s, region_code=rc, city=city_name)
+
+        # Strategy 1: BMS CDN Response Cache for movies-{code}-web
         cdn_urls = [
-            "https://assets-in.bmscdn.com/discovery-catalog/response-cache/movies-chen-web.json",
-            "https://in.bmscdn.com/discovery-catalog/response-cache/movies-chen-web.json",
+            f"https://assets-in.bmscdn.com/discovery-catalog/response-cache/movies-{rc_lower}-web.json",
+            f"https://in.bmscdn.com/discovery-catalog/response-cache/movies-{rc_lower}-web.json",
         ]
         for cdn_url in cdn_urls:
             try:
@@ -231,30 +253,38 @@ async def proxy_movies_chennai():
                 if resp.status_code == 200:
                     movies = _extract_movie_cards(resp.json())
                     if movies:
-                        return {"movies": movies, "count": len(movies)}
+                        return {"movies": movies, "count": len(movies), "region_code": rc, "city": city_name}
             except Exception:
                 pass
 
         # Strategy 2: BMS discover API endpoint
         try:
-            api_url = "https://in.bookmyshow.com/api/explore/v1/discover/movies-chennai"
+            api_url = f"https://in.bookmyshow.com/api/explore/v1/discover/movies-{region_slug}"
             headers = {
-                **DEFAULT_HEADERS,
+                **_build_bms_headers(
+                    referer=f"https://in.bookmyshow.com/explore/movies-{region_slug}",
+                    region_code=rc,
+                    city=city_name,
+                ),
                 "x-bms-id": "1",
-                "Referer": "https://in.bookmyshow.com/explore/movies-chennai",
             }
             resp = await s.get(api_url, headers=headers)
             if resp.status_code == 200:
                 movies = _extract_movie_cards(resp.json())
                 if movies:
-                    return {"movies": movies, "count": len(movies)}
+                    return {"movies": movies, "count": len(movies), "region_code": rc, "city": city_name}
         except Exception:
             pass
 
         # Strategy 3: HTML SSR window.__INITIAL_STATE__ fallback
         try:
-            html_url = "https://in.bookmyshow.com/explore/movies-chennai"
-            resp = await s.get(html_url, headers=DEFAULT_HEADERS)
+            html_url = f"https://in.bookmyshow.com/explore/movies-{region_slug}"
+            html_headers = _build_bms_headers(
+                referer="https://in.bookmyshow.com/",
+                region_code=rc,
+                city=city_name,
+            )
+            resp = await s.get(html_url, headers=html_headers)
             if resp.status_code == 200:
                 html = resp.text
                 m = re.search(r"window\.__INITIAL_STATE__\s*=\s*", html)
@@ -265,33 +295,49 @@ async def proxy_movies_chennai():
                     state = json.loads(raw_json)
                     explore = state.get("exploreApi", {}).get("queries", {})
                     for key, val in explore.items():
-                        if "movies-chennai" in key:
+                        if f"movies-{region_slug}" in key:
                             movies = _extract_movie_cards(val.get("data", {}))
                             if movies:
-                                return {"movies": movies, "count": len(movies)}
+                                return {"movies": movies, "count": len(movies), "region_code": rc, "city": city_name}
         except Exception:
             pass
 
-    return {"movies": [], "count": 0}
+    return {"movies": [], "count": 0, "region_code": rc, "city": city_name}
 
 
 @app.get("/api/bms/synopsis")
-async def proxy_synopsis(eventcode: str):
+async def proxy_synopsis(
+    eventcode: str,
+    region_code: str = "CHEN",
+    city: Optional[str] = None,
+):
     """
-    Proxy GET synopsis/init/dynamic for a given eventcode.
+    Proxy GET synopsis/init/dynamic for a given eventcode and city/region.
     Returns parsed language/format options (2D, IMAX 2D, Select all) + release metadata.
     Uses BMS mobile synopsis CDN cache first, then dynamic API (isdesktop=true), then HTML fallback.
     """
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    rc_lower = rc.lower()
+    region_slug = region["slug"]
+    city_name = region["name"]
+
     ec_clean = eventcode.strip().upper()
     ec_lower = ec_clean.lower()
-    headers = {**DEFAULT_HEADERS, "Referer": "https://in.bookmyshow.com/"}
+    headers = _build_bms_headers(
+        referer="https://in.bookmyshow.com/",
+        region_code=rc,
+        city=city_name,
+    )
 
     payload = None
-    if (s := await get_bms_session()):
+    if (s := await get_bms_session(rc)):
+        await warmup_bms_session(s, region_code=rc, city=city_name)
+
         # Strategy 1: BMS mobile synopsis CDN cache (contains exact pageCta language & format options)
         cdn_urls = [
-            f"https://in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/chen-mob-{ec_lower}.json",
-            f"https://assets-in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/chen-mob-{ec_lower}.json",
+            f"https://in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/{rc_lower}-mob-{ec_lower}.json",
+            f"https://assets-in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/{rc_lower}-mob-{ec_lower}.json",
         ]
         for cdn_url in cdn_urls:
             try:
@@ -310,7 +356,7 @@ async def proxy_synopsis(eventcode: str):
                     "channel": "web",
                     "isdesktop": "true",
                     "isRnROnly": "false",
-                    "regionCode": "CHEN",
+                    "regionCode": rc,
                 }
                 api_url = f"{SYNOPSIS_API_URL}?{urllib.parse.urlencode(params)}"
                 resp = await s.get(api_url, headers=headers)
@@ -326,7 +372,7 @@ async def proxy_synopsis(eventcode: str):
                 "etCodes": "*",
                 "dateCode": "",
                 "isDesktop": "false",
-                "regionCode": "CHEN",
+                "regionCode": rc,
                 "xLocationShared": "false",
                 "memberId": "",
                 "lsId": "",
@@ -375,8 +421,8 @@ async def proxy_synopsis(eventcode: str):
                 slug = re.sub(r"[^\w\s-]", "", movie_title).strip().lower()
                 slug = re.sub(r"[-\s]+", "-", slug)
                 movie_page_urls = [
-                    f"https://in.bookmyshow.com/movies/chennai/{slug}/{ec_clean}",
-                    f"https://in.bookmyshow.com/movies/chennai/{ec_clean}",
+                    f"https://in.bookmyshow.com/movies/{region_slug}/{slug}/{ec_clean}",
+                    f"https://in.bookmyshow.com/movies/{region_slug}/{ec_clean}",
                 ]
                 for p_url in movie_page_urls:
                     try:
@@ -476,7 +522,7 @@ async def proxy_synopsis(eventcode: str):
         release_date_iso = ""
         release_date_8digit = ""
         try:
-            page_url = f"https://in.bookmyshow.com/movies/chennai/{ec_clean}"
+            page_url = f"https://in.bookmyshow.com/movies/{region_slug}/{ec_clean}"
             page_resp = await s.get(page_url, headers=headers)
             if page_resp.status_code == 200:
                 html = page_resp.text
@@ -550,17 +596,24 @@ async def create_watch(payload: WatchCreateRequest):
         ref_event_code = info["event_code"]
         et_codes = info["et_codes"]
         language = info["language"]
-        city = info.get("city", "")
+        region = resolve_region(payload.region_code, payload.city or info.get("city"))
+        rc = region["code"]
+        city = region["name"]
     elif payload.ref_event_code:
         ref_event_code = payload.ref_event_code.strip()
         et_codes = (payload.et_codes or "*").strip()
         language = (payload.language or "english").strip().lower()
-        city = "Chennai"
+        region = resolve_region(payload.region_code, payload.city)
+        rc = region["code"]
+        city = region["name"]
         # Build a synthetic API URL — will be stored as job["url"]
         today_ist_code = datetime.now(IST_TZ).strftime("%Y%m%d")
         url_str = _build_bms_url_from_parts(
-            ref_event_code, et_codes, language,
-            (payload.start_date or "").replace("-", "") or today_ist_code
+            ref_event_code,
+            et_codes,
+            language,
+            (payload.start_date or "").replace("-", "") or today_ist_code,
+            region_code=rc,
         )
     else:
         raise HTTPException(
@@ -592,7 +645,7 @@ async def create_watch(payload: WatchCreateRequest):
     # ── Synopsis for release date + movie name + format options ──
     synopsis = {}
     try:
-        synopsis = await fetch_synopsis(ref_event_code)
+        synopsis = await fetch_synopsis(ref_event_code, region_code=rc, city=city)
     except Exception as exc:
         print(f"[WARN] Synopsis fetch failed: {exc}")
 
@@ -637,6 +690,7 @@ async def create_watch(payload: WatchCreateRequest):
             language,
             (payload.start_date or "").replace("-", "") or today_ist_code,
             format_event_code=display_event_code,
+            region_code=rc,
         )
 
     # ── Determine initial date list to baseline ──
@@ -672,7 +726,11 @@ async def create_watch(payload: WatchCreateRequest):
             await asyncio.sleep(1.0)
         try:
             initial_venues, discovered_dates = await fetch_venues_direct(
-                url_str, date_code=d_code or None, max_retries=2
+                url_str,
+                date_code=d_code or None,
+                max_retries=2,
+                region_code=rc,
+                city=city,
             )
             all_discovered_dates.update(discovered_dates)
             await record_venues_and_get_new(
@@ -697,6 +755,7 @@ async def create_watch(payload: WatchCreateRequest):
         "et_codes": et_codes,
         "language": language,
         "city": city,
+        "region_code": rc,
         "interval_minutes": payload.interval_minutes,
         "start_date": start_date,
         "end_date": end_date,
@@ -725,6 +784,7 @@ async def create_watch(payload: WatchCreateRequest):
                 end_date=end_date,
                 url=url_str,
                 initial_theatres_count=total_initial_venues,
+                region_code=rc,
             )
         )
 
@@ -738,6 +798,17 @@ async def list_watches():
         count = await app.state.seen_col.count_documents({"watch_id": doc["_id"]})
         doc.setdefault("alarm_enabled", False)
         doc.setdefault("device_tokens", [])
+        region = resolve_region(doc.get("region_code"), doc.get("city"))
+        if not doc.get("city"):
+            doc["city"] = region["name"]
+        if not doc.get("region_code"):
+            doc["region_code"] = region["code"]
+        raw_emails = doc.get("emails") or doc.get("notify_emails") or []
+        if isinstance(raw_emails, str):
+            raw_emails = [raw_emails]
+        if not raw_emails and doc.get("email"):
+            raw_emails = [doc["email"]]
+        doc["emails"] = [e.strip() for e in raw_emails if isinstance(e, str) and e.strip()]
         watches.append({**doc, "known_venue_count": count})
     return watches
 
@@ -830,7 +901,13 @@ async def trigger_test_alarm(watch_id: str):
         or ""
     )
     movie_name = watch.get("movie_name") or (watch.get("label", "").split(" - ")[0] if watch.get("label") else "")
-    showtimes_url = _format_public_bms_url(watch.get("url", ""), date_code=date_code, movie_name=movie_name)
+    showtimes_url = _format_public_bms_url(
+        watch.get("url", ""),
+        date_code=date_code,
+        movie_name=movie_name,
+        region_code=watch.get("region_code"),
+        city=watch.get("city"),
+    )
 
     data = {
         "watch_id": watch_id,

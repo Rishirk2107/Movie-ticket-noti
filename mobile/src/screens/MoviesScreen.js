@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   RefreshControl,
+  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,8 +13,10 @@ import {
   View,
 } from 'react-native';
 
+import { DEFAULT_CITY, FALLBACK_CITIES, resolveCity } from '../constants/cities';
 import { COLORS, MONO_FONT, RADII, SHADOWS } from '../constants/theme';
-import { getMovies } from '../services/api';
+import { getCities, getMovies } from '../services/api';
+import { loadSelectedCity, saveSelectedCity } from '../services/storage';
 import { isValidHttpUrl } from '../utils/dateHelpers';
 import WatchBuilderModal from './WatchBuilderModal';
 
@@ -29,6 +33,11 @@ export default function MoviesScreen({
   onWatchCreated,
   onOpenActivity,
 }) {
+  const [cities, setCities] = useState(FALLBACK_CITIES);
+  const [selectedCity, setSelectedCity] = useState(DEFAULT_CITY);
+  const [cityHydrated, setCityHydrated] = useState(false);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
+
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,8 +52,35 @@ export default function MoviesScreen({
 
   const [builderMovie, setBuilderMovie] = useState(null);
 
+  useEffect(() => {
+    let mounted = true;
+    async function initCities() {
+      let cityList = FALLBACK_CITIES;
+      if (isValidHttpUrl(backendUrl)) {
+        try {
+          const res = await getCities(backendUrl);
+          if (mounted && Array.isArray(res?.cities) && res.cities.length > 0) {
+            cityList = res.cities;
+            setCities(cityList);
+          }
+        } catch {
+          // Keep FALLBACK_CITIES
+        }
+      }
+      const saved = await loadSelectedCity(cityList);
+      if (mounted) {
+        setSelectedCity(saved);
+        setCityHydrated(true);
+      }
+    }
+    initCities();
+    return () => {
+      mounted = false;
+    };
+  }, [backendUrl]);
+
   const loadMovies = useCallback(
-    async ({ isPullRefresh = false } = {}) => {
+    async ({ isPullRefresh = false, cityObj = selectedCity } = {}) => {
       if (!isValidHttpUrl(backendUrl)) {
         setError('Configure a valid Backend Base URL in the Activity tab.');
         setLoading(false);
@@ -60,7 +96,8 @@ export default function MoviesScreen({
       setError(null);
 
       try {
-        const res = await getMovies(backendUrl);
+        const activeCity = cityObj || selectedCity;
+        const res = await getMovies(backendUrl, activeCity.code, activeCity.name);
         setMovies(Array.isArray(res?.movies) ? res.movies : []);
       } catch (err) {
         setError(err.message || 'Unable to load movies from BookMyShow.');
@@ -69,12 +106,21 @@ export default function MoviesScreen({
         setRefreshing(false);
       }
     },
-    [backendUrl]
+    [backendUrl, selectedCity]
   );
 
   useEffect(() => {
-    loadMovies();
-  }, [loadMovies]);
+    if (!cityHydrated) return;
+    loadMovies({ cityObj: selectedCity });
+  }, [cityHydrated, selectedCity, loadMovies]);
+
+  const handleSelectCity = async (cityItem) => {
+    const resolved = resolveCity(cityItem?.code, cityItem?.name, cities);
+    setCityPickerOpen(false);
+    if (resolved.code === selectedCity.code) return;
+    setSelectedCity(resolved);
+    await saveSelectedCity(resolved);
+  };
 
   const filteredMovies = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -121,14 +167,23 @@ export default function MoviesScreen({
             <Text style={styles.kicker}>SHOWDROP</Text>
             <Text style={styles.pageTitle}>Movies</Text>
           </View>
-          <TouchableOpacity
-            style={styles.etTriggerBtn}
-            onPress={() => setShowCodeEntry((prev) => !prev)}
-          >
-            <Text style={styles.etTriggerText}>
-              {showCodeEntry ? 'Hide Code' : 'Enter Event Code (ET...)'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.cityBtn}
+              onPress={() => setCityPickerOpen(true)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.cityBtnText}>{selectedCity.name} ▾</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.etTriggerBtn}
+              onPress={() => setShowCodeEntry((prev) => !prev)}
+            >
+              <Text style={styles.etTriggerText}>
+                {showCodeEntry ? 'Hide Code' : 'ET Code'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {showCodeEntry && (
@@ -210,7 +265,9 @@ export default function MoviesScreen({
         {loading && movies.length === 0 ? (
           <View style={styles.centerCard}>
             <ActivityIndicator color={COLORS.accent} size="small" />
-            <Text style={styles.mutedText}>Fetching Chennai theatrical releases...</Text>
+            <Text style={styles.mutedText}>
+              Fetching {selectedCity.name} theatrical releases...
+            </Text>
           </View>
         ) : error ? (
           <View style={styles.errorCard}>
@@ -301,6 +358,7 @@ export default function MoviesScreen({
       <WatchBuilderModal
         visible={Boolean(builderMovie)}
         movie={builderMovie}
+        selectedCity={selectedCity}
         backendUrl={backendUrl}
         pushToken={pushToken}
         onClose={() => setBuilderMovie(null)}
@@ -309,6 +367,60 @@ export default function MoviesScreen({
           onWatchCreated();
         }}
       />
+
+      <Modal
+        visible={cityPickerOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setCityPickerOpen(false)}
+      >
+        <SafeAreaView style={styles.cityModalBackdrop}>
+          <View style={styles.cityModalSheet}>
+            <View style={styles.cityModalHeader}>
+              <View>
+                <Text style={styles.cityModalKicker}>SHOWDROP REGION</Text>
+                <Text style={styles.cityModalTitle}>Select City</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.cityCloseBtn}
+                onPress={() => setCityPickerOpen(false)}
+              >
+                <Text style={styles.cityCloseText}>Close</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.cityListContent}>
+              {cities.map((c) => {
+                const isSelected = c.code === selectedCity.code;
+                return (
+                  <TouchableOpacity
+                    key={c.code}
+                    style={[styles.cityOptionRow, isSelected && styles.cityOptionRowActive]}
+                    onPress={() => handleSelectCity(c)}
+                    activeOpacity={0.85}
+                  >
+                    <Text
+                      style={[
+                        styles.cityOptionName,
+                        isSelected && styles.cityOptionNameActive,
+                      ]}
+                    >
+                      {c.name}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.cityOptionCode,
+                        isSelected && styles.cityOptionCodeActive,
+                      ]}
+                    >
+                      {c.code}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -355,6 +467,24 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     paddingHorizontal: 11,
     paddingVertical: 7,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cityBtn: {
+    backgroundColor: COLORS.accentSubtle,
+    borderWidth: 1,
+    borderColor: COLORS.accentBorder,
+    borderRadius: RADII.full,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  cityBtnText: {
+    color: COLORS.accentLight,
+    fontSize: 11,
+    fontWeight: '800',
   },
   etTriggerText: {
     color: COLORS.textMain,
@@ -611,5 +741,88 @@ const styles = StyleSheet.create({
     color: COLORS.textMain,
     fontSize: 12,
     fontWeight: '700',
+  },
+  cityModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.78)',
+    justifyContent: 'flex-end',
+  },
+  cityModalSheet: {
+    backgroundColor: COLORS.bgCard,
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    borderTopWidth: 1,
+    borderColor: COLORS.borderGlass,
+    maxHeight: '76%',
+  },
+  cityModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderGlass,
+  },
+  cityModalKicker: {
+    color: COLORS.accent,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  cityModalTitle: {
+    color: COLORS.textMain,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  cityCloseBtn: {
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderGlass,
+    borderRadius: RADII.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  cityCloseText: {
+    color: COLORS.textMain,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  cityListContent: {
+    padding: 16,
+    gap: 8,
+    paddingBottom: 28,
+  },
+  cityOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.bgElevated,
+    borderWidth: 1,
+    borderColor: COLORS.borderGlass,
+    borderRadius: RADII.md,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  cityOptionRowActive: {
+    backgroundColor: COLORS.accentSubtle,
+    borderColor: COLORS.accent,
+  },
+  cityOptionName: {
+    color: COLORS.textMain,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  cityOptionNameActive: {
+    color: COLORS.accentLight,
+  },
+  cityOptionCode: {
+    color: COLORS.textMuted,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  cityOptionCodeActive: {
+    color: COLORS.accent,
   },
 });

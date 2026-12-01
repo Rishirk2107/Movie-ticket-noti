@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { FALLBACK_CITIES, resolveCity } from '../constants/cities';
 import { COLORS, MONO_FONT, RADII } from '../constants/theme';
 import { getWatchVenues } from '../services/api';
 import { formatDateCode } from '../utils/dateHelpers';
@@ -29,6 +30,29 @@ function formatDateRange(start, end) {
     return `${formatDateCode(start)} - ${formatDateCode(end)}`;
   }
   return formatDateCode(start || end);
+}
+
+function normalizeWatchEmails(watch) {
+  if (!watch || typeof watch !== 'object') return [];
+  const raw = watch.emails ?? watch.notify_emails ?? watch.email ?? [];
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(',')
+      : [];
+  const seen = new Set();
+  const result = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
 }
 
 export default function WatchDetailSheet({
@@ -84,6 +108,13 @@ export default function WatchDetailSheet({
     }, {});
   }, [venues]);
 
+  const watchCity = useMemo(() => {
+    if (!watch) return 'Chennai';
+    return watch.city || resolveCity(watch.region_code, watch.city, FALLBACK_CITIES).name;
+  }, [watch]);
+
+  const watchEmails = useMemo(() => normalizeWatchEmails(watch), [watch]);
+
   const handleConfirmDelete = () => {
     if (!watch) return;
     Alert.alert(
@@ -127,6 +158,10 @@ export default function WatchDetailSheet({
             {/* Metadata Summary */}
             <View style={styles.metaCard}>
               <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>City</Text>
+                <Text style={styles.metaValue}>{watchCity}</Text>
+              </View>
+              <View style={styles.metaRow}>
                 <Text style={styles.metaLabel}>Format</Text>
                 <Text style={styles.metaValue}>
                   {formatLanguageAndFormat(watch?.language, watch?.et_codes)}
@@ -147,6 +182,20 @@ export default function WatchDetailSheet({
               <View style={styles.metaRow}>
                 <Text style={styles.metaLabel}>Watch ID</Text>
                 <Text style={styles.metaCode}>{watch?._id}</Text>
+              </View>
+              <View style={styles.metaEmailsSection}>
+                <Text style={styles.metaLabel}>Alert Emails</Text>
+                {watchEmails.length === 0 ? (
+                  <Text style={styles.metaValueMuted}>None configured</Text>
+                ) : (
+                  <View style={styles.emailList}>
+                    {watchEmails.map((email) => (
+                      <View key={email} style={styles.emailPill}>
+                        <Text style={styles.emailPillText}>{email}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
             </View>
 
@@ -344,6 +393,36 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontFamily: MONO_FONT,
     fontSize: 12,
+  },
+  metaValueMuted: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  metaEmailsSection: {
+    marginTop: 4,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    gap: 6,
+  },
+  emailList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  emailPill: {
+    backgroundColor: COLORS.accentSubtle,
+    borderWidth: 1,
+    borderColor: COLORS.accentBorder,
+    borderRadius: RADII.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  emailPillText: {
+    color: COLORS.accentLight,
+    fontSize: 12,
+    fontWeight: '600',
   },
   actionsRow: {
     flexDirection: 'row',

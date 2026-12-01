@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../services/api'
+import { FALLBACK_CITIES, resolveCity } from '../constants/cities'
 import { formatDisplayDate } from '../utils/dateUtils'
 
 export default function Watches() {
@@ -274,6 +275,8 @@ export default function Watches() {
             const isCopied = copiedId === w._id
             const isTestingAlarm = testingAlarmId === w._id
             const feedback = alarmFeedback[w._id]
+            const watchCity =
+              w.city || resolveCity(w.region_code, w.city, FALLBACK_CITIES).name
 
             return (
               <div key={w._id} className="watch-card">
@@ -336,6 +339,11 @@ export default function Watches() {
                     <span className="meta-value font-mono">
                       {w.et_codes === '*' ? 'All Formats (*)' : w.et_codes} ({w.ref_event_code})
                     </span>
+                  </div>
+
+                  <div className="meta-item">
+                    <span className="meta-label">City</span>
+                    <span className="meta-value">{watchCity}</span>
                   </div>
 
                   <div className="meta-item">
@@ -417,7 +425,11 @@ export default function Watches() {
             <div className="modal-header">
               <div>
                 <h3 className="modal-title">Discovered Theatres</h3>
-                <p className="modal-subtitle">{modalWatch.label}</p>
+                <p className="modal-subtitle">
+                  {modalWatch.label} &bull;{' '}
+                  {modalWatch.city ||
+                    resolveCity(modalWatch.region_code, modalWatch.city, FALLBACK_CITIES).name}
+                </p>
               </div>
               <button
                 type="button"

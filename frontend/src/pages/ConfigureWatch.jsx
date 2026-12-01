@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSearchParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import { api } from '../services/api'
+import { FALLBACK_CITIES, loadStoredCity, resolveCity } from '../constants/cities'
 import EmailChipInput from '../components/EmailChipInput'
 import {
   getTodayIST,
@@ -16,7 +17,13 @@ export default function ConfigureWatch() {
   const navigate = useNavigate()
 
   const eventCode = searchParams.get('eventCode') || ''
+  const regionCodeParam = searchParams.get('regionCode') || ''
   const movieState = location.state?.movie || null
+  const selectedCity = location.state?.city
+    ? resolveCity(location.state.city.code, location.state.city.name, FALLBACK_CITIES)
+    : regionCodeParam
+      ? resolveCity(regionCodeParam, null, FALLBACK_CITIES)
+      : loadStoredCity(FALLBACK_CITIES)
 
   // Synopsis State
   const [synopsis, setSynopsis] = useState(null)
@@ -51,7 +58,7 @@ export default function ConfigureWatch() {
     setError(null)
 
     api
-      .getSynopsis(eventCode, controller.signal)
+      .getSynopsis(eventCode, selectedCity.code, selectedCity.name, controller.signal)
       .then((data) => {
         setSynopsis(data)
         setLoading(false)
@@ -164,6 +171,8 @@ export default function ConfigureWatch() {
       ref_event_code: selectedOption?.ref_event_code || eventCode,
       et_codes: selectedOption?.event_code || '*',
       language: (selectedOption?.language || 'english').toLowerCase(),
+      city: selectedCity.name,
+      region_code: selectedCity.code,
       label: label.trim(),
       start_date: startDate,
       end_date: endDate || startDate,
@@ -255,7 +264,7 @@ export default function ConfigureWatch() {
             )}
           </div>
 
-          <label className="form-label">Available Screen Formats in Chennai:</label>
+          <label className="form-label">Available Screen Formats in {selectedCity.name}:</label>
           {options.length === 0 ? (
             <div className="empty-formats">
               No specific format options returned yet. The watch will automatically monitor all formats (*).

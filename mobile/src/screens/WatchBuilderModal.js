@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 
+import { DEFAULT_CITY, FALLBACK_CITIES, resolveCity } from '../constants/cities';
 import { COLORS, MONO_FONT, RADII, SHADOWS } from '../constants/theme';
 import { createWatch, getSynopsis, linkDevice } from '../services/api';
 import {
@@ -28,11 +29,13 @@ import {
 export default function WatchBuilderModal({
   visible,
   movie,
+  selectedCity = DEFAULT_CITY,
   backendUrl,
   pushToken,
   onClose,
   onCreated,
 }) {
+  const activeCity = resolveCity(selectedCity?.code, selectedCity?.name, FALLBACK_CITIES);
   const [step, setStep] = useState(1);
 
   const [synopsis, setSynopsis] = useState(null);
@@ -62,7 +65,7 @@ export default function WatchBuilderModal({
     setSelectedOption(null);
 
     try {
-      const data = await getSynopsis(backendUrl, code);
+      const data = await getSynopsis(backendUrl, code, activeCity.code, activeCity.name);
       setSynopsis(data);
 
       const movieName = data?.movie_name || fallbackTitle || code;
@@ -203,6 +206,8 @@ export default function WatchBuilderModal({
       ref_event_code: selectedOption?.ref_event_code || eventCode,
       et_codes: selectedOption?.event_code || '*',
       language: (selectedOption?.language || 'english').toLowerCase(),
+      city: activeCity.name,
+      region_code: activeCity.code,
       label: label.trim(),
       start_date: startDate.trim(),
       end_date: effectiveEnd,
@@ -311,7 +316,7 @@ export default function WatchBuilderModal({
                   )}
 
                   <Text style={[styles.fieldLabel, { marginTop: 14 }]}>
-                    SELECT LANGUAGE & FORMAT
+                    SELECT LANGUAGE & FORMAT ({activeCity.name.toUpperCase()})
                   </Text>
                   <View style={styles.optionsList}>
                     {(synopsis?.options || []).map((opt, idx) => {

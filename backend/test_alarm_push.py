@@ -11,10 +11,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 from httpx import ASGITransport
 
+from app.bms_client import _build_bms_headers, build_api_url
 from app.logger import get_logs
 from app.main import app
-from app.notifier import notify_new_venues, send_expo_alarm_push
+from app.notifier import _format_public_bms_url, notify_new_venues, send_expo_alarm_push
 from app.poller import run_single_watch_check
+from app.regions import CITIES, resolve_region
 
 
 class TestExpoPushDispatcher(unittest.IsolatedAsyncioTestCase):
@@ -267,13 +269,47 @@ class TestMainEndpoints(unittest.IsolatedAsyncioTestCase):
             "url": "https://in.bookmyshow.com/buytickets/ET001/20261225",
         }
 
-        # GET /watches should gracefully add alarm_enabled: False and device_tokens: []
+        # GET /watches should gracefully add alarm_enabled: False, device_tokens: [], city, region_code, emails
         res = await self.client.get("/watches")
         self.assertEqual(res.status_code, 200)
         data = res.json()
         old = next(w for w in data if w["_id"] == "old_watch")
         self.assertFalse(old["alarm_enabled"])
         self.assertEqual(old["device_tokens"], [])
+        self.assertEqual(old["city"], "Chennai")
+        self.assertEqual(old["region_code"], "CHEN")
+        self.assertEqual(old["emails"], [])
+
+    async def test_cities_endpoint_and_multi_city_helpers(self):
+        res = await self.client.get("/api/bms/cities")
+        self.assertEqual(res.status_code, 200)
+        cities = res.json()["cities"]
+        self.assertEqual(len(cities), 12)
+        self.assertEqual(cities[0]["code"], "CHEN")
+        self.assertEqual([c["code"] for c in cities], [c["code"] for c in CITIES])
+
+        bang = resolve_region("bang")
+        self.assertEqual(bang["code"], "BANG")
+        self.assertEqual(bang["slug"], "bengaluru")
+
+        ncr = resolve_region(city="Delhi-NCR")
+        self.assertEqual(ncr["code"], "NCR")
+        self.assertEqual(ncr["slug"], "national-capital-region-ncr")
+
+        hdrs = _build_bms_headers(region_code="BANG", city="Bengaluru")
+        self.assertEqual(hdrs["x-region-code"], "BANG")
+        self.assertEqual(hdrs["x-region-slug"], "bengaluru")
+        self.assertEqual(hdrs["x-geohash"], "tdr")
+        self.assertIn("Code%3DBANG%7CName%3DBengaluru", hdrs["Cookie"])
+
+        api_url, _ = build_api_url(
+            "https://in.bookmyshow.com/movies/bengaluru/test/buytickets/ET00123456/20261225",
+            date_code="20261225",
+            region_code="BANG",
+        )
+        self.assertIn("regionCode=BANG", api_url)
+        pub_url = _format_public_bms_url(api_url, date_code="20261225", movie_name="Test Movie")
+        self.assertIn("/movies/bengaluru/", pub_url)
 
     async def test_watch_creation_initializes_alarm_fields(self):
         # Test creating watch initializes alarm_enabled: False and device_tokens: []

@@ -36,16 +36,25 @@ export function getHealth(baseUrl) {
   return request(baseUrl, '/health', { method: 'GET' });
 }
 
-export function getMovies(baseUrl) {
-  return request(baseUrl, '/api/bms/movies', { method: 'GET' });
+export function getCities(baseUrl) {
+  return request(baseUrl, '/api/bms/cities', { method: 'GET' });
 }
 
-export function getSynopsis(baseUrl, eventCode) {
-  return request(
-    baseUrl,
-    `/api/bms/synopsis?eventcode=${encodeURIComponent((eventCode || '').trim())}`,
-    { method: 'GET' }
-  );
+export function getMovies(baseUrl, regionCode = 'CHEN', city = '') {
+  const params = new URLSearchParams();
+  if (regionCode) params.set('region_code', regionCode);
+  if (city) params.set('city', city);
+  const qs = params.toString();
+  return request(baseUrl, `/api/bms/movies${qs ? `?${qs}` : ''}`, { method: 'GET' });
+}
+
+export function getSynopsis(baseUrl, eventCode, regionCode = 'CHEN', city = '') {
+  const params = new URLSearchParams({
+    eventcode: (eventCode || '').trim(),
+  });
+  if (regionCode) params.set('region_code', regionCode);
+  if (city) params.set('city', city);
+  return request(baseUrl, `/api/bms/synopsis?${params.toString()}`, { method: 'GET' });
 }
 
 export function getWatches(baseUrl) {

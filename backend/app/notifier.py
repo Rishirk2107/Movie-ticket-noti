@@ -6,6 +6,7 @@ from app.config import (
     BREVO_SENDER_EMAIL,
     BREVO_SENDER_NAME,
     NTFY_TOPIC,
+    resolve_region,
 )
 from app.logger import add_log
 
@@ -79,14 +80,26 @@ def _slugify(text: str) -> str:
     return s or "movie"
 
 
-def _format_public_bms_url(raw_url: str, date_code: str = "", movie_name: str = "") -> str:
+def _format_public_bms_url(
+    raw_url: str,
+    date_code: str = "",
+    movie_name: str = "",
+    region_code: str | None = None,
+    city: str | None = None,
+) -> str:
     """
     Convert internal BMS API URLs into user-friendly BookMyShow web URLs for emails.
     Format:
-      https://in.bookmyshow.com/movies/chennai/{slug}/buytickets/{event_code}/{date_code}?etCodes={etCodes}&language={language}&refEventCode={refEventCode}
+      https://in.bookmyshow.com/movies/{region_slug}/{slug}/buytickets/{event_code}/{date_code}?etCodes={etCodes}&language={language}&refEventCode={refEventCode}
     """
+    qs_region = None
+    if raw_url and "/api/movies-data/" in raw_url:
+        qs_region = (parse_qs(urlparse(raw_url).query).get("regionCode") or [None])[0]
+    region = resolve_region(region_code or qs_region, city)
+    region_slug = region["slug"]
+
     if not raw_url:
-        return "https://in.bookmyshow.com/explore/movies-chennai"
+        return f"https://in.bookmyshow.com/explore/movies-{region_slug}"
 
     if "/api/movies-data/" not in raw_url:
         return raw_url
@@ -126,14 +139,14 @@ def _format_public_bms_url(raw_url: str, date_code: str = "", movie_name: str = 
         event_code = KNOWN_MASTER_SHOWTIME_MAP[(event_code.upper(), language.lower())]
 
     if not event_code:
-        return "https://in.bookmyshow.com/explore/movies-chennai"
+        return f"https://in.bookmyshow.com/explore/movies-{region_slug}"
 
     dc = (date_code or (qs.get("dateCode") or [""])[0]).strip()
     slug = _slugify(movie_name) if movie_name else ""
 
-    # Path format: /movies/chennai/{slug}/buytickets/{event_code}/{dc}
-    # If slug is absent, fallback to /movies/chennai/{event_code}
-    path_parts = ["movies", "chennai"]
+    # Path format: /movies/{region_slug}/{slug}/buytickets/{event_code}/{dc}
+    # If slug is absent, fallback to /movies/{region_slug}/buytickets/{event_code}
+    path_parts = ["movies", region_slug]
     if slug and slug != "movie":
         path_parts.append(slug)
     path_parts.append("buytickets")
@@ -275,7 +288,15 @@ async def notify_new_venues(
     title = f"New Theatre - {watch_label}{date_formatted}"
     summary = "; ".join(f"{name} ({code})" for code, name in added)
     m_name = movie_name or (label.split(" - ")[0] if label else "")
-    public_url = _format_public_bms_url(url, date_code=date_code, movie_name=m_name)
+    job_rc = job.get("region_code") if job else None
+    job_city = job.get("city") if job else None
+    public_url = _format_public_bms_url(
+        url,
+        date_code=date_code,
+        movie_name=m_name,
+        region_code=job_rc,
+        city=job_city,
+    )
     email_body = (
         f"New theatre(s) added for {watch_label}{date_formatted}:\n\n"
         + "\n".join(f"- {name} ({code})" for code, name in added)
@@ -357,6 +378,7 @@ async def send_watch_registration_email(
     end_date: str | None,
     url: str,
     initial_theatres_count: int,
+    region_code: str | None = None,
 ) -> None:
     if not emails:
         return
@@ -370,7 +392,12 @@ async def send_watch_registration_email(
         date_str = "Selected date(s)"
 
     m_name = movie_name or (label.split(" - ")[0] if label else "")
-    public_url = _format_public_bms_url(url, movie_name=m_name)
+    public_url = _format_public_bms_url(
+        url,
+        movie_name=m_name,
+        region_code=region_code,
+        city=city,
+    )
     subject = f"Notification Alert Set: {label}"
     text_body = (
         f"Hello,\n\n"

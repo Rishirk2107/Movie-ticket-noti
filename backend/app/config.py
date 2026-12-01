@@ -2,6 +2,8 @@ import os
 from datetime import timedelta, timezone
 from dotenv import load_dotenv
 
+from app.regions import CITIES, DEFAULT_REGION, resolve_region
+
 load_dotenv()
 
 IST_TZ = timezone(timedelta(hours=5, minutes=30))
@@ -31,12 +33,12 @@ SYNOPSIS_STATIC_API_URL = "https://in.bookmyshow.com/api/movies/v1/synopsis/init
 
 DEFAULT_HEADERS = {
     "x-app-code": "WEB",
-    "x-region-code": "CHEN",
-    "x-region-slug": "chennai",
+    "x-region-code": DEFAULT_REGION["code"],
+    "x-region-slug": DEFAULT_REGION["slug"],
     "x-location-selection": "manual",
-    "x-geohash": "tf3",
-    "x-latitude": "13.056",
-    "x-longitude": "80.206",
+    "x-geohash": DEFAULT_REGION["geohash"],
+    "x-latitude": DEFAULT_REGION["lat"],
+    "x-longitude": DEFAULT_REGION["lng"],
     "x-platform-code": "WEB",
     "x-platform": "WEB",
     "Origin": "https://in.bookmyshow.com",

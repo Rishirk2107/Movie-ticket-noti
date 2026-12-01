@@ -23,17 +23,46 @@ async function handleResponse(res) {
 }
 
 export const api = {
+  // Supported cities list
+  async getCities(signal) {
+    const res = await fetch(`${BASE_URL}/api/bms/cities`, { signal })
+    return handleResponse(res)
+  },
+
   // Movie discovery list
-  async getMovies(signal) {
-    const res = await fetch(`${BASE_URL}/api/bms/movies`, { signal })
+  async getMovies(regionCode = 'CHEN', city = '', signal) {
+    let rc = regionCode
+    let cn = city
+    let sig = signal
+    if (rc && typeof rc === 'object' && 'aborted' in rc) {
+      sig = rc
+      rc = 'CHEN'
+      cn = ''
+    }
+    const params = new URLSearchParams()
+    if (rc) params.set('region_code', rc)
+    if (cn) params.set('city', cn)
+    const qs = params.toString()
+    const res = await fetch(`${BASE_URL}/api/bms/movies${qs ? `?${qs}` : ''}`, { signal: sig })
     return handleResponse(res)
   },
 
   // Movie synopsis & formats
-  async getSynopsis(eventCode, signal) {
+  async getSynopsis(eventCode, regionCode = 'CHEN', city = '', signal) {
+    let rc = regionCode
+    let cn = city
+    let sig = signal
+    if (rc && typeof rc === 'object' && 'aborted' in rc) {
+      sig = rc
+      rc = 'CHEN'
+      cn = ''
+    }
+    const params = new URLSearchParams({ eventcode: eventCode })
+    if (rc) params.set('region_code', rc)
+    if (cn) params.set('city', cn)
     const res = await fetch(
-      `${BASE_URL}/api/bms/synopsis?eventcode=${encodeURIComponent(eventCode)}`,
-      { signal }
+      `${BASE_URL}/api/bms/synopsis?${params.toString()}`,
+      { signal: sig }
     )
     return handleResponse(res)
   },

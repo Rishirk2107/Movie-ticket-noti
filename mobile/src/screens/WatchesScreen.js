@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import WatchDetailSheet from '../components/WatchDetailSheet';
+import { FALLBACK_CITIES, resolveCity } from '../constants/cities';
 import { COLORS, MONO_FONT, RADII, SHADOWS } from '../constants/theme';
 import {
   deleteWatch,
@@ -369,6 +370,7 @@ export default function WatchesScreen({
 
                 <View style={styles.cardMeta}>
                   <Text style={styles.metaText}>
+                    {w.city || resolveCity(w.region_code, w.city, FALLBACK_CITIES).name} •{' '}
                     {formatLanguageAndFormat(w.language, w.et_codes)}
                   </Text>
                   <Text style={styles.metaText}>

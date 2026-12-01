@@ -13,6 +13,7 @@ from app.config import (
     BMS_PROXY_URL,
     DEFAULT_HEADERS,
     SYNOPSIS_API_URL,
+    resolve_region,
 )
 from app.logger import add_log
 
@@ -28,8 +29,8 @@ class BMSBlockedError(RuntimeError):
         self.status_code = status_code
 
 
-_shared_session: AsyncSession | None = None
-_session_warmed: bool = False
+_sessions_by_region: dict[str, AsyncSession] = {}
+_warmed_regions: set[str] = set()
 _proxy_logged: bool = False
 _session_lock = asyncio.Lock()
 
@@ -54,8 +55,9 @@ def get_bms_proxies() -> dict[str, str] | None:
 
 def build_rgn_cookie(region_code: str = "CHEN", city: str = "Chennai") -> str:
     """Build URL-encoded Rgn cookie matching the watch's region_code and city."""
-    rc = (region_code or "CHEN").strip().upper()
-    cn = (city or "Chennai").strip()
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    cn = (city or region["name"]).strip()
     raw_val = f"|Code={rc}|Name={cn}|"
     return f"Rgn={urllib.parse.quote(raw_val, safe='')}"
 
@@ -65,25 +67,32 @@ def _build_bms_headers(
     region_code: str = "CHEN",
     city: str = "Chennai",
 ) -> dict[str, str]:
-    rc = (region_code or "CHEN").strip().upper()
-    rgn_cookie = build_rgn_cookie(rc, city)
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    cn = (city or region["name"]).strip()
+    rgn_cookie = build_rgn_cookie(rc, cn)
     cookie_parts = [rgn_cookie]
     if BMS_COOKIE:
         cookie_parts.append(BMS_COOKIE.strip())
     return {
         **DEFAULT_HEADERS,
         "x-region-code": rc,
+        "x-region-slug": region["slug"],
+        "x-geohash": region["geohash"],
+        "x-latitude": region["lat"],
+        "x-longitude": region["lng"],
         "Origin": "https://in.bookmyshow.com",
         "Referer": referer or BMS_HOME_URL,
         "Cookie": "; ".join(p for p in cookie_parts if p),
     }
 
 
-async def get_bms_session() -> AsyncSession:
-    """Return a persistent curl_cffi AsyncSession (reusing TLS/cookie state)."""
-    global _shared_session, _proxy_logged
+async def get_bms_session(region_code: str = "CHEN") -> AsyncSession:
+    """Return a per-region curl_cffi AsyncSession (isolating cookies/warm-up by city)."""
+    global _proxy_logged
+    rc = resolve_region(region_code)["code"]
     async with _session_lock:
-        if _shared_session is None:
+        if rc not in _sessions_by_region:
             proxies = get_bms_proxies()
             if proxies and not _proxy_logged:
                 add_log(
@@ -91,22 +100,29 @@ async def get_bms_session() -> AsyncSession:
                     f"BMS outbound proxy enabled: {_mask_proxy_url(BMS_PROXY_URL)}",
                 )
                 _proxy_logged = True
-            _shared_session = AsyncSession(
+            _sessions_by_region[rc] = AsyncSession(
                 impersonate=BMS_IMPERSONATE_PROFILE,
                 timeout=15.0,
                 proxies=proxies,
             )
-        return _shared_session
+        return _sessions_by_region[rc]
 
 
-async def reset_bms_session() -> None:
-    """Close and clear the persistent session so next request re-warms cookies."""
-    global _shared_session, _session_warmed
+async def reset_bms_session(region_code: str | None = None) -> None:
+    """Close and clear one region's session (or all regions if region_code is None)."""
+    to_close: list[AsyncSession] = []
     async with _session_lock:
-        old = _shared_session
-        _shared_session = None
-        _session_warmed = False
-    if old is not None:
+        if region_code:
+            rc = resolve_region(region_code)["code"]
+            old = _sessions_by_region.pop(rc, None)
+            _warmed_regions.discard(rc)
+            if old is not None:
+                to_close.append(old)
+        else:
+            to_close.extend(_sessions_by_region.values())
+            _sessions_by_region.clear()
+            _warmed_regions.clear()
+    for old in to_close:
         try:
             await old.close()
         except Exception:
@@ -114,7 +130,7 @@ async def reset_bms_session() -> None:
 
 
 async def close_bms_session() -> None:
-    """Cleanly close the shared BMS session on shutdown."""
+    """Cleanly close all shared BMS sessions on shutdown."""
     await reset_bms_session()
 
 
@@ -125,27 +141,29 @@ async def warmup_bms_session(
     force: bool = False,
 ) -> None:
     """
-    Hit https://in.bookmyshow.com/ once per session so Cloudflare clearance
-    and region cookies persist across subsequent API requests.
+    Hit https://in.bookmyshow.com/ once per region session so Cloudflare clearance
+    and region cookies persist across subsequent API requests for that region.
     """
-    global _session_warmed
-    if _session_warmed and not force:
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    cn = (city or region["name"]).strip()
+    if rc in _warmed_regions and not force:
         return
     try:
         headers = {
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
             "Referer": BMS_HOME_URL,
-            "Cookie": build_rgn_cookie(region_code, city),
+            "Cookie": build_rgn_cookie(rc, cn),
         }
         resp = await session.get(BMS_HOME_URL, headers=headers)
-        _session_warmed = True
+        _warmed_regions.add(rc)
         if resp.status_code == 403:
-            add_log("WARN", "BMS warm-up hit HTTP 403; cookies may be challenged.")
+            add_log("WARN", f"BMS warm-up ({rc}) hit HTTP 403; cookies may be challenged.")
         else:
-            add_log("INFO", f"BMS session warmed up (HTTP {resp.status_code}).")
+            add_log("INFO", f"BMS session warmed up for {rc} (HTTP {resp.status_code}).")
     except Exception as exc:
-        add_log("WARN", f"BMS session warm-up failed: {exc}")
+        add_log("WARN", f"BMS session warm-up ({rc}) failed: {exc}")
 
 # Release date formats BMS uses: "Nov 20, 2026", "Dec 17, 2026", "20 Nov, 2026"
 _RELEASE_DATE_FORMATS = [
@@ -243,13 +261,24 @@ def replace_url_date(raw_url: str, new_date_code: str) -> str:
     )
 
 
-def build_api_url(raw_url: str, date_code: str | None = None) -> tuple[str, str]:
+def build_api_url(
+    raw_url: str,
+    date_code: str | None = None,
+    region_code: str | None = None,
+) -> tuple[str, str]:
     parsed = urlparse(raw_url)
     qs = parse_qs(parsed.query)
+    rc = resolve_region(region_code or (qs.get("regionCode") or [None])[0])["code"]
 
     if "/api/movies-data/" in parsed.path and "showtimes-by-event" in parsed.path:
+        updated = False
         if date_code:
             qs["dateCode"] = [str(date_code).strip()]
+            updated = True
+        if region_code and (qs.get("regionCode") or [""])[0] != rc:
+            qs["regionCode"] = [rc]
+            updated = True
+        if updated:
             new_query = urllib.parse.urlencode(qs, doseq=True)
             active_url = urllib.parse.urlunparse(
                 (parsed.scheme, parsed.netloc, parsed.path, parsed.params, new_query, parsed.fragment)
@@ -265,7 +294,7 @@ def build_api_url(raw_url: str, date_code: str | None = None) -> tuple[str, str]
         "etCodes": info["et_codes"],
         "dateCode": active_date,
         "isDesktop": "false",
-        "regionCode": "CHEN",
+        "regionCode": rc,
         "xLocationShared": "false",
         "memberId": "",
         "lsId": "",
@@ -427,24 +456,29 @@ def parse_page_cta_from_html(html: str) -> list[dict]:
 async def fetch_synopsis(
     event_code: str,
     session: AsyncSession | None = None,
+    region_code: str = "CHEN",
+    city: str | None = None,
 ) -> dict:
     """
-    Call BMS synopsis endpoints to get movie metadata.
-    Returns: {movie_name, release_date_str, release_date_8digit, release_date_obj}
+    Call BMS synopsis endpoints to get movie metadata for the given region.
+    Returns: {movie_name, release_date_str, release_date_8digit, release_date_obj, ...}
     """
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    rc_lower = rc.lower()
+    region_slug = region["slug"]
+    city_name = (city or region["name"]).strip()
+
     ec_clean = event_code.strip().upper()
     ec_lower = ec_clean.lower()
-    headers = {
-        **DEFAULT_HEADERS,
-        "Referer": "https://in.bookmyshow.com/",
-    }
+    headers = _build_bms_headers(referer=BMS_HOME_URL, region_code=rc, city=city_name)
 
     async def _do(s: AsyncSession) -> dict:
         payload = None
         # Try mobile CDN synopsis cache
         for cdn_url in [
-            f"https://in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/chen-mob-{ec_lower}.json",
-            f"https://assets-in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/chen-mob-{ec_lower}.json",
+            f"https://in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/{rc_lower}-mob-{ec_lower}.json",
+            f"https://assets-in.bmscdn.com/moviesmaster/movies-synopsis-dynamic/{rc_lower}-mob-{ec_lower}.json",
         ]:
             try:
                 r = await s.get(cdn_url)
@@ -462,7 +496,7 @@ async def fetch_synopsis(
                     "channel": "web",
                     "isdesktop": "true",
                     "isRnROnly": "false",
-                    "regionCode": "CHEN",
+                    "regionCode": rc,
                 }
                 api_url = f"{SYNOPSIS_API_URL}?{urllib.parse.urlencode(params)}"
                 resp = await s.get(api_url, headers=headers)
@@ -478,7 +512,7 @@ async def fetch_synopsis(
                 "etCodes": "*",
                 "dateCode": "",
                 "isDesktop": "false",
-                "regionCode": "CHEN",
+                "regionCode": rc,
                 "xLocationShared": "false",
                 "memberId": "",
                 "lsId": "",
@@ -528,8 +562,8 @@ async def fetch_synopsis(
                 slug = re.sub(r"[^\w\s-]", "", movie_name).strip().lower()
                 slug = re.sub(r"[-\s]+", "-", slug)
                 movie_page_urls = [
-                    f"https://in.bookmyshow.com/movies/chennai/{slug}/{ec_clean}",
-                    f"https://in.bookmyshow.com/movies/chennai/{ec_clean}",
+                    f"https://in.bookmyshow.com/movies/{region_slug}/{slug}/{ec_clean}",
+                    f"https://in.bookmyshow.com/movies/{region_slug}/{ec_clean}",
                 ]
                 for p_url in movie_page_urls:
                     try:
@@ -616,7 +650,7 @@ async def fetch_synopsis(
 
         # Fallback to movie page scraping
         try:
-            p_resp = await s.get(f"https://in.bookmyshow.com/movies/chennai/{ec_clean}", headers=headers)
+            p_resp = await s.get(f"https://in.bookmyshow.com/movies/{region_slug}/{ec_clean}", headers=headers)
             if p_resp.status_code == 200:
                 html = p_resp.text
                 m_title = re.search(r"<title>(.*?)(?:\s*-\s*Movie|\s*\||\s*-\s*BookMyShow)", html)
@@ -648,10 +682,10 @@ async def fetch_synopsis(
         }
 
     if session:
-        await warmup_bms_session(session)
+        await warmup_bms_session(session, region_code=rc, city=city_name)
         return await _do(session)
-    shared = await get_bms_session()
-    await warmup_bms_session(shared)
+    shared = await get_bms_session(rc)
+    await warmup_bms_session(shared, region_code=rc, city=city_name)
     return await _do(shared)
 
 
@@ -670,21 +704,24 @@ async def fetch_venues_direct(
     If BMS auto-snaps the date, returns ({}, []) to avoid storing a wrong date.
     Raises BMSBlockedError immediately on HTTP 403 without retrying.
     """
-    api_url, referer = build_api_url(raw_url, date_code=date_code)
-    headers = _build_bms_headers(referer=referer, region_code=region_code, city=city)
+    region = resolve_region(region_code, city)
+    rc = region["code"]
+    city_name = (city or region["name"]).strip()
+    api_url, referer = build_api_url(raw_url, date_code=date_code, region_code=rc)
+    headers = _build_bms_headers(referer=referer, region_code=rc, city=city_name)
 
     async def _fetch(s: AsyncSession) -> tuple[dict[str, str], list[str]]:
-        await warmup_bms_session(s, region_code=region_code, city=city)
+        await warmup_bms_session(s, region_code=rc, city=city_name)
 
         for attempt in range(max_retries + 1):
             try:
-                add_log("INFO", f"Calling BMS API for date {date_code or 'default'}...")
+                add_log("INFO", f"Calling BMS API ({rc}) for date {date_code or 'default'}...")
                 resp = await s.get(api_url, headers=headers)
 
                 if resp.status_code == 403:
                     snippet = resp.text[:200].replace("\n", " ")
                     add_log("ERROR", f"BMS API returned HTTP 403 (Cloudflare block): {snippet}")
-                    await reset_bms_session()
+                    await reset_bms_session(rc)
                     raise BMSBlockedError(f"HTTP 403 from BMS API: {snippet}", status_code=403)
 
                 if resp.status_code == 429 or 500 <= resp.status_code < 600:
@@ -737,5 +774,5 @@ async def fetch_venues_direct(
     if session:
         return await _fetch(session)
 
-    shared = await get_bms_session()
+    shared = await get_bms_session(rc)
     return await _fetch(shared)
